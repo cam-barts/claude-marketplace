@@ -4,21 +4,17 @@ documentation_type: reference
 
 # Cam's Project doc template
 
-When a new project is being scoped, Cam starts from `Library/Personal/Templates/Project` — never from a blank page. The template is a starting place, not handcuffs. Sections that don't apply stay empty; sections that need expansion get expanded. The template's structure exists so future-Cam (and Barbossa) can find the same shape every time.
+When a new project is being scoped, Cam starts from `Library/Templates/Project`, never from a blank page. The template is a starting place, not handcuffs. Sections that don't apply stay empty; sections that need expansion get expanded. The template's structure exists so future-Cam (and Barbossa) can find the same shape every time.
 
 ## Where the template lives
 
-```text
-~/silverbullet/Library/Personal/Templates/Project.md
-```
+`Library/Templates/Project` in Quire (`qr page read Library/Templates/Project`). Its own frontmatter (`tags: meta/template/page`) is dropped when it renders; the page gets the second block (`tags: project`, `state: todo`), and `{{cursor}}` disappears.
 
-In the SB UI, the slash command `/Project` (or `Page: From Template` → "Project") scaffolds a new doc with the template's content.
-
-From the CLI, the `/sb-new-project` command in this plugin does the same — reads the template, writes a new page, opens it for editing.
+In the Quire app, New page from template → "Project" does the same. From the CLI, `/sb-new-project` runs `qr page create "Projects/<Name>" --template Project`.
 
 ## Sections (and what to do with each)
 
-The template structure as of 2026-05-22:
+The template structure (checked 2026-12-17; the template has no Open Questions or Decisions Locked In heading, add them when the project needs them):
 
 ### `# Project Description`
 
@@ -30,7 +26,7 @@ Checklist of conditions that mean the project is complete. Each is a checkbox bu
 
 ### `## Expected Deliverable or Output`
 
-Concrete artifacts. "A SilverBullet plug at `Library/cambarts/fastsearch.plug.js`." "An indexing sidecar service." Names of files, not vague capabilities.
+Concrete artifacts. "A Quire plugin under `Library/Plugins/fastsearch/`." "An indexing sidecar service." Names of files, not vague capabilities.
 
 ### `### Intermediate Packets`
 
@@ -70,7 +66,7 @@ How could this fail? Each item is a single sentence describing the failure mode,
 
 ### `## Tasks`
 
-Bullet list of `- [ ]` task items, each owned by an `@name` mention and carrying a channel tag (`#agent`, `#shared`) plus other metadata (see `task_patterns.md`). The unit of work, separate from "Plan" (which is the structure) and "Decisions Locked In" (which is the rationale). When a task closes, flip `[x]` and optionally add `[completed:YYYY-MM-DD]`.
+Bullet list of `- [ ]` task items, each owned by an `@name` mention (attributes as `[key:: value]`) and carrying a channel tag (`#agent`, `#shared`) plus other metadata (see `task_patterns.md`). The unit of work, separate from "Plan" (which is the structure) and "Decisions Locked In" (which is the rationale). When a task closes, flip `[x]` and optionally add `[completed:: YYYY-MM-DD]`.
 
 ### `## Decisions Locked In`
 
@@ -103,5 +99,3 @@ Other tags appropriate to the project (e.g. `homelab`, `personal`, `work`) can b
 
 - `/sb-new-project` — slash command that scaffolds from the template
 - `task_patterns.md` — how tasks inside a project doc should be structured
-- Memory: `feedback_use_project_template.md` — Cam's preference to start from the template every time
-- Memory: `feedback_intermediate_packets_are_reusable.md` — narrow BASB sense of Intermediate Packets

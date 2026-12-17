@@ -1,18 +1,18 @@
 {
   "name": "silverbullet-workflow",
-  "version": "0.8.0",
-  "description": "Action-oriented playbook for Cam's SilverBullet CLI workflows — start projects from templates, query tasks, append Captain's Log entries, check the Mention Inbox and hand work back, search the space, run a serendipity gardening round, and do first-time CLI setup. Companion to the `silverbullet` reference plugin: that one says what the tools are, this one says what to do with them.",
+  "version": "0.9.0",
+  "description": "Action-oriented playbook for Cam's notes in Quire (quire.coder.cam, formerly SilverBullet) with the qr CLI: start projects from templates, pull tasks, append signed Captain's Log entries, check the inbox and hand work back, search, run a serendipity gardening round, and set up qr on a fresh machine. Companion to the `silverbullet` reference plugin: that one says what the tools are, this one says what to do with them.",
   "author": {
     "name": "cam-barts"
   },
   "license": "MIT",
   "repository": "https://github.com/cam-barts/claude-marketplace",
   "keywords": [
+    "quire",
+    "qr",
     "silverbullet",
     "workflow",
     "cli",
-    "sb",
-    "zk",
     "tasks",
     "templates",
     "captains-log",

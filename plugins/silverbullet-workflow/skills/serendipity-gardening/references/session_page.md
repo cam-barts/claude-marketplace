@@ -55,9 +55,8 @@ notes the page actually lists — be consistent within a session.
 round is about if a theme emerged:
 
 ```markdown
-Ran the [[Serendipity]] page's own pickers from the CLI — `serendipity.randomPage()` about
-eighteen times plus `randomBias()` and `randomConcept()` — and kept the fourteen that had
-something to say to each other.
+Ran the [[Serendipity]] page's pickers from the CLI (two dozen random pages plus a few biases
+and concepts) and kept the fourteen that had something to say to each other.
 
 Third pull from the [[Serendipity]] page's own pickers. This round mostly *completes* a thread
 you've been building across all three sessions — the expertise/intuition axis — because the dice
@@ -155,5 +154,5 @@ mine were.
 ```
 
 (That last bullet is quoted as written at the time. Keep the nuance straight when reusing it: a
-missing `tags:` hides a note from the *themed* pickers only — `randomPage()` queries
-`index.tag "page"`, which every page has. And you never add the tag yourself.)
+missing `tags:` hides a note from the *themed* pickers only; the `page` picker reads every page.
+And you never add the tag yourself.)

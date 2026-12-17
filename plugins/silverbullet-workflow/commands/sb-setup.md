@@ -1,78 +1,68 @@
 ---
-description: Verify the sb + zk CLIs are installed and configured, or guide the user through first-time setup
+description: Verify the qr (Quire) CLI is installed, configured and reaching quire.coder.cam, or guide first-time setup on a fresh machine
 ---
 
-Run a smoke test on the SilverBullet CLI environment. If anything fails, surface the specific install / config step needed.
+Smoke-test the `qr` CLI that talks to Cam's Quire server (https://quire.coder.cam; it replaced
+SilverBullet, so there is no `sb`, `zk`, local space or sync to set up any more). If a step fails,
+give the one fix for it.
 
 ## Steps
 
-1. **Check `sb` is on PATH:**
+1. **Installed?**
 
    ```bash
-   command -v sb >/dev/null 2>&1 || echo "MISSING"
+   qr version            # {"version": "0.1.0"}
    ```
 
-   If missing, read [`skills/silverbullet-workflow/references/cli_install.md`](../skills/silverbullet-workflow/references/cli_install.md) and walk the user through the install. Stop here until `sb --version` returns cleanly.
-
-2. **Check `zk` is on PATH:**
+   Missing: install from Cam's checkout (an editable `uv` tool install, so `git pull` there
+   upgrades it; `qr upgrade --check` says so):
 
    ```bash
-   command -v zk >/dev/null 2>&1 || echo "MISSING"
+   uv tool install --editable ~/git_local/quire-cli      # add ".[keyring]" for OS-keyring tokens
    ```
 
-   Same path if missing — surface the install instructions.
+   The checkout has no git remote (checked 2026-12-17). On another machine, copy it from warrig
+   first: `rsync -a warrig:git_local/quire-cli ~/git_local/`.
 
-3. **Check env vars:**
+2. **Configured?**
 
    ```bash
-   echo "ZK_NOTEBOOK_DIR=${ZK_NOTEBOOK_DIR:-UNSET}"
-   echo "PATH includes ~/.local/bin: $(echo "$PATH" | grep -q "$HOME/.local/bin" && echo yes || echo no)"
+   qr --format human config show
    ```
 
-   If `ZK_NOTEBOOK_DIR` is unset, point to [`first_time_setup.md`](../skills/silverbullet-workflow/references/first_time_setup.md) and the export line to add to shell init.
-
-4. **Check `sb` config** — let `sb` report what it resolved and from where:
+   Needs `url` = `https://quire.coder.cam` and a token, each with its source (profile file,
+   `QUIRE_URL` / `QUIRE_TOKEN`, or `--token`). Config lives in `~/.config/quire-cli/config.toml`
+   (mode 0600). Missing: log in; the token comes from Cam (an API token issued in the Quire app),
+   read from stdin or a hidden prompt, never put on the command line:
 
    ```bash
-   sb version                     # version, commit, and flavor (features: skills,mcp = AI build)
-   sb --no-input config show      # every setting with its source (env / space file / user file / default)
-   sb config get-space            # which local space root it will use
+   qr login https://quire.coder.cam
    ```
 
-   Needs `server_url`, a token, and `[sync] dir = "/home/nux/silverbullet"`. If the config is missing, walk through [`first_time_setup.md`](../skills/silverbullet-workflow/references/first_time_setup.md) — the easiest path on a new machine is copying `~/.config/sb/config.toml` from warrig. Flag an unset `identity` as a warning, not a failure: only `sb inbox` needs it.
-
-5. **Smoke test the server reachability:**
+3. **Reachable, and as whom?**
 
    ```bash
-   sb --no-input lua '"ok"'; echo "exit=$?"
+   qr server ping                       # latency; non-zero exit means unreachable
+   qr --format human server info        # version, features, token name and scope
    ```
 
-   Expected: `"ok"`, exit `0`. Otherwise branch on the exit code:
+   Exit `3` is auth (a wrong or revoked token: `qr login` again). A command that says "this needs
+   a newer Quire server" means the server lacks a feature the CLI wants.
 
-   - Exit `3` — auth: the token is wrong or missing (`sb auth set`).
-   - Exit `2` with `script_error` — the Lua was malformed. Can't happen with `'"ok"'`; if you changed the probe, see [`space_lua_pitfalls.md`](../skills/silverbullet-workflow/references/space_lua_pitfalls.md).
-   - `bridge_unavailable` (HTTP 503) — real headless-Chrome wedge; `docker restart silverbullet-silverbullet-1` on warrig is the fix.
-
-6. **Smoke test the local space:**
+4. **Reads work?**
 
    ```bash
-   sb --no-input sync status          # conflicts / marker_conflicts / readonly should be 0
-   zk list --limit 1 2>&1
+   qr --format human list --limit 1
+   qr --format human daily -n 1
    ```
-
-   `sb sync status` shows whether the local space is in step with the server. `zk list --limit 1` confirms zk sees the space.
 
 ## Report format
 
-Render a short status block to the user:
-
 ```text
-sb CLI:        ✓ 1.9.0 (slim|ai)
-zk CLI:        ✓ installed
-ZK_NOTEBOOK_DIR: /home/nux/silverbullet
-sb config:     ✓ server_url, token, sync dir (identity: set|unset)
-Server reach:  ✓ sb lua '"ok"' returned "ok"
-Local space:   ✓ in sync (or: N files pending)
+qr CLI:       ✓ 0.1.0 (editable install from ~/git_local/quire-cli)
+Config:       ✓ url https://quire.coder.cam, token from file
+Server:       ✓ ping 40 ms, Quire 0.1.0, token "Cam" (admin)
+Reads:        ✓ list and daily answer
 ```
 
-Any `✗` line gets a one-line "fix this by …" pointing at the right reference doc.
+Any `✗` line gets a one-line "fix this by …".

@@ -1,18 +1,19 @@
 {
   "name": "silverbullet",
-  "version": "0.4.1",
-  "description": "Reference manual for Cam's SilverBullet knowledge base — the sb and zk CLIs, Space Lua, wikilinks, backlinks. Pair with silverbullet-workflow for the action layer. Highly personal: paths and Lua functions are specific to Cam's setup.",
+  "version": "0.5.0",
+  "description": "Reference manual for Cam's notes in Quire (quire.coder.cam, formerly SilverBullet): the qr CLI, queries, wikilinks, backlinks, tags, history. Pair with silverbullet-workflow for the action layer. Highly personal: paths and conventions are specific to Cam's setup.",
   "author": {
     "name": "cam-barts"
   },
   "license": "MIT",
   "repository": "https://github.com/cam-barts/claude-marketplace",
   "keywords": [
+    "quire",
+    "qr",
     "silverbullet",
     "knowledge-base",
     "notes",
     "wiki",
-    "zk",
     "wikilinks",
     "personal"
   ],

@@ -1,7 +1,7 @@
 {
   "name": "cam-marketplace",
-  "version": "0.3.0",
-  "description": "Personal Claude Code plugin marketplace for working with Cam's SilverBullet knowledge base",
+  "version": "0.4.0",
+  "description": "Personal Claude Code plugin marketplace for working with Cam's notes in Quire (formerly SilverBullet)",
   "owner": {
     "name": "cam-barts"
   },

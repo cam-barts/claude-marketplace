@@ -2,40 +2,35 @@
 documentation_type: explanation
 ---
 
-# SilverBullet Plugin
+# SilverBullet Plugin (now Quire)
 
-Bundles the `silverbullet` skill: how to work with Cam's SilverBullet knowledge base, the `sb` and `zk` CLIs, and Space Lua.
+Bundles the `silverbullet` skill: how to work with Cam's knowledge base, which moved from
+SilverBullet to **Quire** (https://quire.coder.cam) in December 2026, through the `qr` CLI. The
+plugin and skill keep their old names so existing triggers ("my notes", "SilverBullet") still route.
 
-This plugin is **highly personal** — it encodes paths (`~/silverbullet`), a server URL, and references to Lua functions that live in Cam's space. Useful as a reference for a similar SilverBullet setup, but not turnkey for someone else.
+This plugin is **highly personal**: it encodes Cam's server, space layout and conventions.
 
 ## Skills
 
 ### silverbullet
 
-Triggers when the task involves SilverBullet pages, wikilinks, backlinks, aspiring notes, the `sb` or `zk` CLIs, Space Lua functions, the Readwise/Zotero integrations, or any reference to the user's notes/wiki/knowledge base.
+Triggers when the task involves Cam's notes: pages, wikilinks, backlinks, aspiring notes, orphans,
+tags, the `qr` CLI (or the old `sb`/`zk` names), queries, page history, the Readwise/Zotero
+highlights, or any reference to the user's notes/wiki/knowledge base.
 
 Covers:
 
-- Choosing between `sb`, `zk`, and direct file edits
-- Running `sb` safely as an agent — `--no-input`, JSON output, exit codes, `--yes`
-- Syncing the local working copy, and resolving conflicts and conflict stashes
-- Running Space Lua (`sb lua`, `--script`) and querying the object index (`sb describe`, `sb query`)
-- Server-side links, the Mention Inbox, and `--sign` (credit versus address)
-- Page history (`sb page history|diff|restore`) over the server's managed git revisions
-- Searching, tagging, and graph traversal with `zk`
+- Which `qr` command for which job, and the zk → qr recipes
+- Running `qr` safely as an agent: JSON output, exit codes (5 conflict, 7 Library/ proposal), `--yes`
+- Writing without a sync step: merge-safe append, strict edits that refuse a stale base
+- The query language and read-only SQL over pages, tasks, links, tags and data blocks
+- Mentions versus signatures, page history and the trash
 
 ## Requirements
 
-- SilverBullet v2 server running locally or remotely
-- `sb` CLI 1.9.0+ on `$PATH` — [cam-barts/sb-cli](https://github.com/cam-barts/sb-cli)
-- `zk` with `ZK_NOTEBOOK_DIR` pointing at the synced working copy
+- `qr` (quire-cli) on `$PATH`, logged in to https://quire.coder.cam (`qr login`; see `/sb-setup`
+  in the silverbullet-workflow plugin)
 
 ## Version
 
-0.3.0 (pre-release)
-
-## Attribution
-
-- **SilverBullet** — <https://silverbullet.md>
-- **sb CLI** — <https://github.com/cam-barts/sb-cli>
-- **zk** — <https://github.com/zk-org/zk>
+0.5.0

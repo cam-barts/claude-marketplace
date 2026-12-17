@@ -3,65 +3,102 @@
 # requires-python = ">=3.11"
 # dependencies = ["cyclopts"]
 # ///
-"""Mechanical helpers for a serendipity gardening round.
+"""Mechanical helpers for a serendipity gardening round, over Quire's `qr` CLI (read-only).
 
-    uv run garden.py deal                      # 24 randomPage + 4 randomBias + 3 randomConcept
-    uv run garden.py deal --picker "serendipity.randomFallacy()" --picker "quotes.random()"
+    uv run garden.py deal                          # page:24 bias:4 concept:3
+    uv run garden.py deal --picker fallacy:3 --picker articles:2 --picker page:20
+    uv run garden.py orphans --max-inbound 0 --count 14
     uv run garden.py check "Chauffeur Knowledge" "Z/Decision Matrix"
 
-`deal` calls Cam's own Serendipity pickers through `sb lua`, drops pages that are
-records rather than notes, dedupes, and stops loudly if a picker errors or prints
-no wikilink. `check` finds existing pages by file name anywhere in the space, since
-a concept's folder can't be guessed from its name.
+`deal` runs the Serendipity page's pickers as Quire queries (`random N`), drops pages that are
+records rather than notes, dedupes, and stops loudly if a query fails. `orphans` draws from
+pages with at most N inbound links (Quire's resolved `inlinks`). `check` finds existing pages
+by name anywhere in the space, since a concept's folder can't be guessed from its name.
 """
 
-import re
+import json
 import subprocess
 import sys
-from pathlib import Path
 
 import cyclopts
 
 app = cyclopts.App()
-SPACE = Path.home() / "silverbullet"
-# Records, not notes: they burn draw slots. Still valid link *targets*.
-DRAW_SKIP = re.compile(r"^(Jira/|Barbossa/Captains Log/|Journals/Captains Log/|Transcripts/)")
-WIKILINK = re.compile(r"\[\[([^\]|]+)")
-DEFAULT_PICKERS = ["serendipity.randomPage()"] * 24 + ["serendipity.randomBias()"] * 4 + [
-    "serendipity.randomConcept()"
-] * 3
+
+# serendipity.randomPage()'s exclusions on the Serendipity page...
+NOT_NOTES = ["Library/", "_plug/", "Readwise/", "Persuasion Techniques/"]
+NOT_NAMED = ["CONFIG.md", "index.md", "Serendipity.md"]
+# ...plus records, not notes: they burn draw slots. Still valid link *targets*.
+RECORDS = ["Jira/", "Journals/", "Barbossa/Captains Log/", "Transcripts/", "Scratch/",
+           "AI Generated/Serendipity/", "AI Generated/Duet/"]
+
+# The Serendipity page's pickers, as `where` clauses.
+PICKERS = {
+    "page": " and ".join(f'not path startsWith "{p}"' for p in NOT_NOTES)
+    + " and path not in (" + ", ".join(f'"{n}"' for n in NOT_NAMED) + ")",
+    "bias": "#bias",
+    "concept": '#concept and path startsWith "Persuasion Techniques/"',
+    "fallacy": "#fallacy",
+    "propaganda": "#propaganda",
+    "rhetoric": "#rhetoric",
+    "articles": '#readwise/articles and path startsWith "Readwise/"',
+    "books": '#readwise/books and path startsWith "Readwise/"',
+}
+DEFAULT = ["page:24", "bias:4", "concept:3"]
+SKIP = " and ".join(f'not path startsWith "{p}"' for p in RECORDS)
 
 
-def pick(expr: str) -> str:
-    out = subprocess.run(["sb", "--no-input", "lua", f"{expr}.markdown"], capture_output=True, text=True)
-    hit = WIKILINK.search(out.stdout)
-    if out.returncode != 0 or not hit:
-        sys.exit(f"picker {expr} failed (exit {out.returncode}): {out.stderr.strip() or out.stdout.strip()}\n"
-                 f"Check the picker names in {SPACE / 'Serendipity.md'}.")
-    return hit.group(1)
+def q(s: str) -> str:
+    """A query-language string literal."""
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def keep(names: list[str]) -> list[str]:
-    return sorted({n for n in names if not DRAW_SKIP.match(n)})
+def run(query: str) -> list[list]:
+    out = subprocess.run(["qr", "--no-input", "--format", "json", "query", query],
+                         capture_output=True, text=True)
+    if out.returncode != 0:
+        sys.exit(f"qr query failed (exit {out.returncode}): {out.stderr.strip()}\nquery: {query}")
+    return json.loads(out.stdout)["rows"]
+
+
+def picker_query(spec: str) -> str:
+    name, _, n = spec.partition(":")
+    if name not in PICKERS:
+        sys.exit(f"unknown picker {name!r}; pickers: {', '.join(PICKERS)}")
+    return f"from pages where ({PICKERS[name]}) and {SKIP} random {int(n or 1)} select path"
+
+
+def page(path: str) -> str:
+    return path.removesuffix(".md")
 
 
 @app.command
 def deal(*, picker: list[str] | None = None):
-    """Draw from the pickers; print surviving page names, one per line."""
-    for name in keep([pick(e) for e in (picker or DEFAULT_PICKERS)]):
+    """Draw from the pickers (NAME[:N]); print the surviving page names, one per line."""
+    names = {page(r[0]) for spec in (picker or DEFAULT) for r in run(picker_query(spec))}
+    for name in sorted(names):
         print(name)
 
 
 @app.command
+def orphans(*, max_inbound: int = 1, count: int = 14):
+    """Pages with at most MAX_INBOUND inbound links, thinnest first: 'inlinks<TAB>page'."""
+    rows = run(f"from pages where inlinks <= {max_inbound} and ({PICKERS['page']}) and {SKIP} "
+               f"random {count} select path, inlinks")
+    for path, n in sorted(rows, key=lambda r: r[1]):
+        print(f"{n}\t{page(path)}")
+
+
+@app.command
 def check(*names: str):
-    """Print each link target with matching files, or ASPIRING if none exist."""
+    """Print each link target with up to 3 pages whose name contains it, or ASPIRING."""
     for n in names:
-        stem = n.split("|")[0].rsplit("/", 1)[-1].lower()
-        hits = [str(p.relative_to(SPACE)) for p in SPACE.rglob("*.md")
-                if stem in p.stem.lower() and not any(part.startswith(".") for part in p.parts)]
-        print(f"{n:<34} {' | '.join(hits[:3]) or 'ASPIRING'}")
+        stem = n.split("|")[0].rsplit("/", 1)[-1]
+        hits = [page(r[0]) for r in run(f"from pages where name contains {q(stem)} limit 3 select path")]
+        print(f"{n:<34} {' | '.join(hits) or 'ASPIRING'}")
 
 
 if __name__ == "__main__":
-    assert keep(["Jira/ST-1", "Z/Threshold", "Z/Threshold", "Journals/Captains Log/2026-11-16"]) == ["Z/Threshold"]
+    assert q('a"b\\c') == '"a\\"b\\\\c"'
+    assert picker_query("bias:4").startswith("from pages where (#bias) and not path startsWith")
+    assert picker_query("page").endswith("random 1 select path")
     app()
