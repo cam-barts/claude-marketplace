@@ -20,7 +20,7 @@ Both are calls to the Quire MCP `query` tool (whichever Quire server is connecte
    noise); a task drops out once it is done:
 
    ```sql
-   select page, text, state, attributes ->> 'priority' as priority
+   select page, substr(text, 1, 160) as text, state, attributes ->> 'priority' as priority
    from tasks
    where category != 'done' and page not like 'Library/%'
      and exists (select 1 from json_each(mentions) where lower(value) = :who)

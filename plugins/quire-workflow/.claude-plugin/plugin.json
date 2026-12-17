@@ -1,6 +1,6 @@
 {
   "name": "quire-workflow",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Action-oriented playbook for Cam's notes in Quire (quire.coder.cam) on Quire's MCP tools: start projects from the template, pull tasks, append signed Captain's Log entries, check the inbox and hand work back, search, run a serendipity gardening round, and connect the Quire MCP on a fresh machine. The qr CLI is an optional fallback. Companion to the `quire` reference plugin.",
   "author": {
     "name": "cam-barts"

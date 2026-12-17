@@ -98,7 +98,7 @@ select path from pages where name like '%' || :stem || '%' limit 3
 
 ```sql
 -- open tasks that @mention cam (the old `qr inbox --to cam`)
-select page, text, state from tasks
+select page, substr(text, 1, 160) as text, state from tasks
 where category != 'done' and page not like 'Library/%'
   and exists (select 1 from json_each(mentions) where lower(value) = 'cam')
 ```

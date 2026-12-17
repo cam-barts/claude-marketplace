@@ -103,7 +103,7 @@ each with `run=<id>`. Details below.
 -- orphans in Z/
 select path, words from pages where path like 'Z/%' and inlinks = 0 order by path
 -- open tasks that mention cam
-select page, text from tasks where category != 'done' and exists (select 1 from json_each(mentions) where lower(value) = 'cam')
+select page, substr(text, 1, 160) as text from tasks where category != 'done' and exists (select 1 from json_each(mentions) where lower(value) = 'cam')
 -- one of Cam's own highlights, at random
 select page, data ->> 'text' as text from data_blocks where tag = 'highlight' and coalesce(data ->> 'aiGenerated', 0) = 0 order by random() limit 1
 -- pages with the most aspiring links

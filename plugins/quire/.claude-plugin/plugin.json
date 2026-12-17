@@ -1,6 +1,6 @@
 {
   "name": "quire",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Reference manual for Cam's notes in Quire (quire.coder.cam) through Quire's MCP tools: which tool for which job, SQL recipes over the index (tags, links, orphans, tasks, highlights), strict edits and runs, mentions vs signatures. The qr CLI is an optional fallback. Pair with quire-workflow for the action layer. Highly personal: paths and conventions are specific to Cam's setup.",
   "author": {
     "name": "cam-barts"

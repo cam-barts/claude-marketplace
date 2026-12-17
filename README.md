@@ -30,7 +30,7 @@ fallback. Highly personal.
 **Skill:** `quire`: triggers on Quire, the Quire MCP, `qr`, wikilinks, backlinks, or the user's
 notes/wiki/knowledge base.
 
-**Version:** 0.1.0
+**Version:** 0.1.1
 
 ---
 
@@ -55,7 +55,7 @@ tools; `qr` is optional.
 non-obvious connections, propose exact wikilinks on an ephemeral scratch page; never edits content
 notes).
 
-**Version:** 0.1.0
+**Version:** 0.1.1
 
 ---
 
