@@ -1,61 +1,72 @@
 ---
-description: Create a new project doc in Quire from Library/Templates/Project (qr page create --template Project)
+description: Scaffold a new project doc from Library/Personal/Templates/Project, sync to server, open for editing
 argument-hint: <name> [summary]
 ---
 
-Create a new project doc at `Projects/<Name>` in Cam's Quire space from his Project template.
-Always from the template, never a blank page.
+Create a new project doc in `~/silverbullet/Projects/` using Cam's Project template as the starting point. Always from the template — never write a project doc blank.
 
 ## Arguments
 
-- `name` (required): project name in title case, e.g. "Karakeep Capture Time Rewriting". Becomes
-  the page name.
-- `summary` (optional): a line or paragraph for `# Project Description`. Without it, leave the
-  section empty for Cam.
+- `name` (required) — project name in title-case, e.g. "Karakeep Capture Time Rewriting". Becomes the filename + the heading.
+- `summary` (optional) — one-line description used in the doc's initial state. If absent, leave the Project Description section as the template's prompt for the user to fill.
 
 ## Steps
 
-1. **Read the template** so you know what the page will get (it changes):
+1. **Verify `sb` is reachable.** `sb lua '"ok"'` should return `"ok"`. If not, dispatch to `/sb-setup`.
+
+2. **Confirm the template exists and read it:**
 
    ```bash
-   qr page read "Library/Templates/Project"
+   TEMPLATE=~/silverbullet/Library/Personal/Templates/Project.md
+   test -f "$TEMPLATE" || { echo "Template missing — check Library/Personal/Templates/Project.md"; exit 1; }
    ```
 
-   Its own frontmatter (`tags: meta/template/page`) is dropped on render; the page gets the second
-   block (`tags: project`, `state: todo`) and the sections. `{{cursor}}` disappears.
-
-2. **Create the page.** Exit `5` means a page with that name exists: stop and tell Cam, never
-   overwrite it.
+3. **Compute the target path:**
 
    ```bash
    NAME="$1"
-   qr page create "Projects/$NAME" --template Project
+   FILENAME=$(echo "$NAME" | sed 's/[^A-Za-z0-9 ]//g')
+   TARGET="$HOME/silverbullet/Projects/${FILENAME}.md"
+   test -e "$TARGET" && { echo "Project already exists at $TARGET — refusing to overwrite."; exit 1; }
    ```
 
-3. **Fill the description**, if a summary was given (a strict edit: exit 5 means the page changed
-   since creation; re-read and retry):
+4. **Copy template into target, adjust frontmatter:**
 
    ```bash
-   qr page edit "Projects/$NAME" --old $'# Project Description\n' --new $'# Project Description\n\n'"$SUMMARY"$'\n'
+   cp "$TEMPLATE" "$TARGET"
    ```
 
-   Keep `state: todo` until Cam actually starts; don't pre-set `doing`.
+   Then:
+   - Make sure frontmatter is `tags: project` and `state: todo`. Don't pre-set `state: doing` until Cam actually starts.
+   - Replace the heading "# Project Description" placeholder (if any) with the actual project name + the summary if provided.
 
-4. **Surface the link:**
+5. **Sync to server:**
+
+   ```bash
+   cd ~/silverbullet && PATH="$HOME/.local/bin:$PATH" sb sync 2>&1 | tail -3
+   ```
+
+   Expect `Push complete: 1 uploaded`.
+
+6. **Surface the SB URL** so Cam can click straight into it:
 
    ```text
-   Created [[Projects/<Name>]] from the Project template.
-   Open: https://quire.coder.cam/Projects/<Name with spaces as %20>
+   Created [[Projects/${FILENAME}]] from the Project template.
+   Open: https://bullet.coder.cam/Projects/$(echo "${FILENAME}" | sed 's/ /%20/g')
    ```
 
 ## Template guidance to share with the user
 
-When you scaffold, remind Cam briefly:
+When you scaffold, also remind Cam (briefly):
 
 - Sections are starting places, not handcuffs. Adapt.
-- `### Intermediate Packets` stays empty by default: only fill it if there's reusable output with
-  value outside this project.
-- Open questions should shrink over time into dated decisions ("locked YYYY-MM-DD").
+- `### Intermediate Packets` stays empty by default — only fill if there's reusable output with value outside this project.
+- `## Open Questions` should shrink over time as items resolve into `## Decisions Locked In` with a "locked YYYY-MM-DD" date.
 - Frontmatter `state` walks `todo` → `doing` → `done`.
 
-Full guide: [`project_template.md`](../skills/silverbullet-workflow/references/project_template.md).
+For the full guide see [`project_template.md`](../skills/silverbullet-workflow/references/project_template.md).
+
+## See also
+
+- The template itself: `~/silverbullet/Library/Personal/Templates/Project.md`
+- Memory: `feedback_use_project_template.md`, `feedback_intermediate_packets_are_reusable.md`

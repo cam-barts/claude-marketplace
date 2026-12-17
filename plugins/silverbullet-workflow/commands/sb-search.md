@@ -1,61 +1,73 @@
 ---
-description: Search Cam's notes in Quire, picking qr search, qr grep, qr list or qr query for the kind of search
-argument-hint: <term> [fulltext|regex|tag|links|orphans|related|fields] [scope]
+description: Search Cam's SilverBullet space — picks zk or sb query based on the kind of search
+argument-hint: <term> [fulltext|tag|links|orphans|related] [scope]
 ---
 
-Search Cam's Quire space (formerly SilverBullet), choosing the `qr` command for the job:
+Dispatch a search across the SB space, choosing the right tool based on what the user wants:
 
-- **Words or a phrase** → `qr search` (ranked, with snippets) or `qr list --match` (a page list)
-- **Exact text or a pattern** → `qr grep` (regex over current text, every hit)
-- **Tags, links, orphans, dates** → `qr list` filters (the old zk jobs)
-- **Fields, tasks, counts** → `qr query` (query language) or `qr query --sql`
+- **Full-text content search** → `zk list --match` (filesystem-side, fast, works offline)
+- **Structured / indexed-field search** → `sb query` (tags, frontmatter, links, priorities)
+- **Link analysis** (orphans, backlinks, related) → `zk list --orphan` / `--link-to` / `--linked-by`
 
 ## Arguments
 
-- `term` (required): words, a quoted phrase, a regex, a tag, or a page path, depending on `kind`.
-- `kind` (optional, default `fulltext`): `fulltext` | `regex` | `tag` | `links` | `orphans` |
-  `related` | `fields`.
-- `scope` (optional): a folder prefix, e.g. `Z/`, `Readwise/`, `Projects/`.
+- `term` (required) — what to search for. Quoted phrase, regex, tag name, page path — depending on flavor.
+- `kind` (optional, default: `fulltext`) — `fulltext` | `tag` | `links` | `orphans` | `related`.
+- `scope` (optional) — folder to scope to, e.g. `Z/`, `Readwise/`, `Projects/`.
+
+## Examples
+
+```text
+/sb-search "deliberate practice"          → zk list --match "deliberate practice"
+/sb-search "bias" tag                     → zk list --tag "bias"
+/sb-search "Z/Confirmation Bias" links    → zk list --link-to "Z/Confirmation Bias.md"
+/sb-search "" orphans Z/                  → zk list Z/ --orphan
+/sb-search "Z/Apprenticeship" related     → zk list --related "Z/Apprenticeship.md"
+```
 
 ## Steps
 
-1. **Pick the command** by `kind` (add the scope as the PREFIX argument where shown):
+1. **Pick the tool** based on `kind`:
 
-   | kind | command |
-   |---|---|
-   | `fulltext` | `qr search "$TERM" --limit 25` (or `qr list $SCOPE --match "$TERM" --limit 25 --format-string oneline`) |
-   | `regex` | `qr grep "$TERM" $SCOPE -i --limit 100` (`--files-only` for paths) |
-   | `tag` | `qr list $SCOPE --tag "$TERM" --limit 25 --format-string oneline` |
-   | `links` | `qr links "$TERM"` (backlinks; `--from` for outgoing) |
-   | `orphans` | `qr list $SCOPE --orphan --limit 50 --format-string oneline` |
-   | `related` | `qr list --related "$TERM" --limit 25 --format-string oneline` |
-   | `fields` | `qr query 'from pages where state = "doing" select path, modified'` (write the query; `qr describe TAG` shows which fields exist) |
+   - `fulltext` (default) → `zk list --match "$TERM" --limit 25 -f oneline`
+   - `tag` → `zk list --tag "$TERM" --limit 25 -f oneline`
+   - `links` → `zk list --link-to "$TERM" --limit 25 -f oneline` (use `--linked-by` if asking the opposite)
+   - `orphans` → `zk list --orphan --limit 50 -f oneline`
+   - `related` → `zk list --related "$TERM" --limit 25 -f oneline`
 
-2. **Mind the caps.** `qr search` and `--match` return 20 hits unless `--limit` asks for more (up
-   to 500); a scoped `--match` filters the top hits for the whole space, so a folder can come back
-   short. When completeness matters, use `qr grep`.
+   For all forms, `--scope` adds a directory filter (e.g. `zk list Z/ --match "$TERM"`).
 
-3. **Render** a compact list of wikilinks (paths without `.md`):
+2. **Ensure `ZK_NOTEBOOK_DIR` is set** before running zk:
 
-   ```text
-   - [[Z/Decontextualization]]: the snippet or title
-   - [[Z/Levels Of Proficiency]]
+   ```bash
+   export ZK_NOTEBOOK_DIR="${ZK_NOTEBOOK_DIR:-$HOME/silverbullet}"
+   export PATH="$HOME/.local/bin:$PATH"
    ```
 
-## When to pick which
+3. **Run the chosen command.** zk's output with `-f oneline` is `path | title`. Parse and render as a compact markdown list:
+
+   ```text
+   - [[Z/Decontextualization]] — Decontextualization
+   - [[Z/Levels Of Proficiency]] — Levels Of Proficiency
+   ...
+   ```
+
+4. **Fall back to `sb query`** if the user explicitly wants the indexed view (tags, frontmatter fields) rather than the filesystem view. Example: "find all docs with `state: doing`" → `sb query 'from index.tag "page" where state == "doing"'`. `index.tag "NAME"` is the only query source; run `sb describe` to see which tag names exist and `sb describe NAME` for their attributes.
+
+## When to pick which tool
 
 | User asks | Use | Why |
-|---|---|---|
-| "find notes about X" | `qr search` | ranked full-text with snippets |
-| "where did I write exactly 'X'" | `qr grep` | every literal or regex hit |
-| "notes tagged X" | `qr list --tag X` | tag filter (children included) |
-| "what links to X" / "what does X link to" | `qr links X` / `qr links X --from` | server's link index |
-| "orphan notes in Z/" | `qr list Z/ --orphan` | structural |
-| "unlinked mentions of X" | `qr list --mention X --no-link-to X` | title named, not linked |
-| "recent edits this week" | `qr list --modified-after "last monday" --sort modified-` | dates |
-| "all of Barbossa's open tasks" | `/sb-tasks barbossa` | needs the tasks view |
+|-----------|-----|-----|
+| "find notes about X" | `zk list --match` | Full-text, fast, ignores tags |
+| "find notes tagged X" | `zk list --tag` (or `sb query 'from index.tag "X"'`) | Both work; zk doesn't need the SB server up |
+| "what links to X" | `zk list --link-to` | Link graph is zk's domain |
+| "what does X link to" | `zk list --linked-by` | Outbound links |
+| "what links to X" when zk's index may be stale (fresh machine, just synced) | `sb links "X"` (`--from` for outbound) | Server's relation index, always current |
+| "orphan notes in Z/" | `zk list Z/ --orphan` | Structural analysis |
+| "all of barbossa's open tasks" | `sb query` (see `/sb-tasks`) | Needs the indexed view |
+| "recent edits this week" | `zk list --modified-after "last monday" --sort modified-` | Time filtering |
 
 ## See also
 
-- The companion `silverbullet` skill and its `references/zk_recipes.md`
-- [`/sb-tasks`](sb-tasks.md): task-specific search
+- The companion `silverbullet` plugin's SKILL.md — full zk + sb reference
+- [`/sb-tasks`](sb-tasks.md) — for task-specific search

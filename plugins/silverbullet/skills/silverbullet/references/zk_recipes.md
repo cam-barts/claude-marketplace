@@ -1,101 +1,135 @@
-# zk recipes, in qr
+# zk recipes
 
-`zk` is gone with SilverBullet; `qr list` is the zk list replacement and takes the same filters.
-`qr list --help` is the source of truth. The full mapping, one tested row per old zk/sb call, is
-`~/git_local/quire-cli/docs/zk-mapping.md`.
-
-Page arguments take the path with or without `.md`. `list`, `links`, `graph`, `tags` and `grep`
-leave out `Library/` unless `--include-library` (or a prefix under it). There is no index to
-rebuild: the server indexes every write.
+`zk list --help` is the source of truth; these are the patterns that come up in Cam's space.
 
 ## Searching notes
 
 ```bash
-qr list --match "deliberate practice"          # full-text, words ANDed, inflections match
-qr list --match "tesla OR edison"
-qr list --match "NOT journal"
-qr list --match "title: mastery"
-qr list --match '"Confirmation Bias"'          # a phrase
-qr grep '^## .+' --files-only                  # regex (Rust syntax) over current text
-qr list Readwise/                              # scope to a folder
-qr search "deliberate practice" --limit 50     # ranked hits with snippets
+# Full-text search (default, tokenized — matches inflections)
+zk list --match "deliberate practice"
+
+# Search with operators
+zk list --match "tesla OR edison"
+zk list --match "NOT journal"
+zk list --match "title: mastery"
+
+# Exact match (good for special chars, wikilinks)
+zk list --match "[[Confirmation Bias]]" --match-strategy exact
+
+# Regex match
+zk list --match "^## .+" --match-strategy re
+
+# Scope to a directory
+zk list Readwise/
+zk list Z/
 ```
 
-`--match` and `qr search` give 20 hits unless `--limit` asks for more (up to 500); a note on stderr
-says when a search was capped, and `qr list Z/ --match X` filters those hits, so a folder can come
-back short. Exhaustive text matching is `qr grep`.
+## Output formatting
 
-## Output
+Use `-f` with predefined formats or custom templates. Custom templates use Handlebars
+syntax with double-quoted strings in bash (single quotes get parsed by the shell):
 
 ```bash
-qr list --format-string oneline --limit 10     # title  path
-qr --format json list --limit 5                # json is the default off a TTY
-qr list --format-string "{{title}}" --limit 5  # path, title, folder, modified, created, words, inlinks, outlinks, tags
+zk list -f oneline --limit 10
+zk list -f json --limit 5
+zk list -f "{{title}}" --limit 5
 ```
 
-## Tags
+**Template variables:** `filename`, `filename-stem`, `path`, `abs-path`, `title`, `link`,
+`lead`, `body`, `raw-content`, `snippets`, `word-count`, `tags`, `metadata`, `created`,
+`modified`, `checksum`.
+
+Use `--quiet` (`-q`) to suppress the "Found N notes" footer.
+
+## Tag operations
 
 ```bash
-qr tags                                  # every tag with counts (--prefix narrows)
-qr list --tag bias
-qr list --tag "bias, fallacy"            # AND
-qr list --tag "bias OR fallacy"          # OR
-qr list --tag "NOT done"
-qr list --tag readwise/books             # --tag readwise also matches its children
-qr list --tag "year/201*"
-qr list --tagless
-qr describe bias                         # frontmatter fields seen on pages with that tag
+zk tag list                              # all tags with counts
+zk list --tag "bias"                     # notes with this tag
+zk list --tag "bias, fallacy"            # AND (both)
+zk list --tag "bias OR fallacy"          # OR (either)
+zk list --tag "NOT done"                 # exclude
+zk list --tag "readwise/books"           # hierarchical
+zk list --tag "year/201*"               # glob patterns
+zk list --tagless                        # untagged notes
+zk tag list -f json                      # JSON output
 ```
 
 ## Link analysis
 
-```bash
-qr list --link-to Readwise/Mastery                       # who links to it (or: qr links Readwise/Mastery)
-qr list --linked-by Readwise/Mastery                     # what it links to (or: qr links Readwise/Mastery --from)
-qr list --link-to "Persuasion Techniques/Confirmation Bias" --recursive
-qr list --linked-by Z/Apprenticeship --max-distance 2
-qr list --orphan                                         # no incoming links
-qr list --missing-backlink                               # A→B exists but B→A doesn't
-qr list --related "Persuasion Techniques/Confirmation Bias"                  # two links away, not linked directly
-qr links --unresolved                                    # every link to a missing page
-```
-
-## Mentions (unlinked references)
+This is zk's most powerful feature — traversing the link graph.
 
 ```bash
-qr list --mentioned-by Readwise/Mastery                  # pages whose title it names without linking
-qr list --mention "Persuasion Techniques/Confirmation Bias"                  # pages naming its title without linking
-qr list --mention "Persuasion Techniques/Confirmation Bias" --no-link-to "Persuasion Techniques/Confirmation Bias"
+# Inbound links (who links TO this note)
+zk list --link-to "Readwise/Mastery.md"
+
+# Outbound links (what this note LINKS TO)
+zk list --linked-by "Readwise/Mastery.md"
+
+# Recursive traversal (follow the full link web)
+zk list --link-to "Persuasion Techniques/Confirmation Bias.md" --recursive
+zk list --linked-by "Z/Apprenticeship.md" --recursive --max-distance 2
+
+# Structural analysis
+zk list --orphan                          # no incoming links
+zk list --missing-backlink                # A→B exists but B→A doesn't
+zk list --related "Z/Confirmation Bias.md"   # share links but aren't connected
 ```
 
-## Graph
+## Mentions
+
+Mentions find notes by title text, not explicit wikilinks. This catches unlinked references
+where a note's title appears in another note's body text.
 
 ```bash
-qr graph Readwise/Mastery [--hops 2]     # {nodes, links}; links carry source/target as paths
-qr graph --tag bias
-qr graph Z/                              # a folder ends in /
+# Notes whose titles appear in the given note
+zk list --mentioned-by "Readwise/Mastery.md"
+
+# Notes that mention the given note's title
+zk list --mention "Z/Confirmation Bias.md"
+
+# The real power: find unlinked mentions (titles mentioned but not wikilinked)
+zk list --mentioned-by "Readwise/Mastery.md" --no-linked-by "Readwise/Mastery.md"
+zk list --mention "Z/Confirmation Bias.md" --no-link-to "Z/Confirmation Bias.md"
 ```
 
-## Dates and sorting
+## Graph output
 
-DATE: `YYYY-MM-DD`, `Nd`, `today`, `yesterday`, a weekday, `last monday`, `last week`, `last month`.
+Produces a JSON representation of the note network for programmatic analysis:
 
 ```bash
-qr list --created-after "last monday"    # frontmatter created
-qr list --modified-after 2025-01-01
-qr list --sort modified-                 # - is descending
-qr list --sort title
-qr list --sort word-count-
+zk graph --format json "Readwise/Mastery.md" --quiet
+zk graph --format json --tag "bias" --quiet
+zk graph --format json Z/ --quiet
 ```
 
-## Compound recipes
+Returns `{ "notes": [...], "links": [...] }` where each link has `source` and `target`
+indices into the notes array.
+
+## Date filtering and sorting
 
 ```bash
-qr list Z/ --orphan
-qr list --mention Readwise/Mastery --no-link-to Readwise/Mastery
-qr list --tag "bias OR fallacy" --modified-after "last month" --sort modified-
-qr list Readwise/ --tag readwise/articles --modified-after "last monday"
+zk list --created-after "last monday"
+zk list --modified-after "2025-01-01"
+zk list --sort modified-        # most recent first (- = descending)
+zk list --sort title             # alphabetical
+zk list --sort word-count-       # longest first
 ```
 
-When a filter can't say it, `qr query` (the query language) or `qr query --sql` can:
-`qr query 'from pages where inlinks <= 1 and path startsWith "Z/" random 10 select path, inlinks'`.
+## Practical compound queries
+
+Filters compose naturally. These are patterns that come up often:
+
+```bash
+# Orphaned concept notes (Z/ notes nobody links to)
+zk list Z/ --orphan
+
+# Notes mentioning "mastery" that aren't already linked
+zk list --mention "Readwise/Mastery.md" --no-link-to "Readwise/Mastery.md"
+
+# Recently touched bias/fallacy notes
+zk list --tag "bias OR fallacy" --modified-after "last month" --sort modified-
+
+# Readwise articles modified this week
+zk list Readwise/ --tag "readwise/articles" --modified-after "last monday"
+```
